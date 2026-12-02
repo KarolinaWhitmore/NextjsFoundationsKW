@@ -199,7 +199,8 @@ export function ParticleField({
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(initialSize.width, initialSize.height);
-    renderer.setClearColor(contained ? 0x000000 : BACKGROUND, 1);
+    const useBlackBackground = contained || fit === "parent";
+    renderer.setClearColor(useBlackBackground ? 0x000000 : BACKGROUND, 1);
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.domElement.style.display = "block";
     renderer.domElement.style.touchAction = "none";
@@ -302,11 +303,9 @@ export function ParticleField({
     <div
       ref={containerRef}
       className={
-        contained
+        contained || fit === "parent"
           ? "h-full w-full bg-black"
-          : fit === "parent"
-            ? "h-full w-full bg-[#0f0e47]"
-            : "fixed inset-0 z-0 bg-[#0f0e47]"
+          : "fixed inset-0 z-0 bg-[#0f0e47]"
       }
       aria-hidden="true"
     />

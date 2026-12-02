@@ -17,7 +17,7 @@ export function ParticleStage({
 }) {
   if (layout === "above") {
     return (
-      <div className="fixed inset-0 flex flex-col bg-[#0f0e47]">
+      <div className="fixed inset-0 flex flex-col bg-black">
         <div className="relative min-h-0 w-full flex-1">
           <ParticleField fit="parent" />
         </div>
