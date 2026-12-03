@@ -16,8 +16,8 @@ export default function RootLayout({
 
   return (
     <html lang="en">
-      <body className="container mx-auto px-4 py-8">
-        {children}
+      <body>
+        <div className="container mx-auto px-4 py-8">{children}</div>
         {/* TODO: Replace this hand-rolled integration in Section 4 Lesson 3. */}
         {gaId ? (
           <>

@@ -14,7 +14,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="container mx-auto px-4 py-8">{children}</body>
+      <body>
+        <div className="container mx-auto px-4 py-8">{children}</div>
+      </body>
     </html>
   );
 }
