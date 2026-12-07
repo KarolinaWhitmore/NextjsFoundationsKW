@@ -31,11 +31,11 @@ export default async function PostPage({ params }: Props) {
       <article className="flex flex-col gap-4">
         <header className="flex flex-col gap-2">
           <h1 className="font-bold text-4xl">{post.title}</h1>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-white">
             {post.category} · {post.readingTime} min read ·{' '}
             {post.publishedAt.toLocaleDateString()}
           </p>
-          <p className="text-sm text-gray-500">By {post.author.name}</p>
+          <p className="text-sm text-white">By {post.author.name}</p>
         </header>
 
         <div className="prose max-w-none">
@@ -50,7 +50,7 @@ export default async function PostPage({ params }: Props) {
           {post.tags.map((tag) => (
             <span
               key={tag}
-              className="rounded bg-gray-100 px-2 py-1 text-sm text-gray-600"
+              className="rounded-xl border border-white bg-black px-3 py-1 text-sm text-white"
             >
               {tag}
             </span>
