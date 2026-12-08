@@ -12,16 +12,16 @@ export default function MarketingLayout({
           <Link href="/" className="font-semibold">
             Home
           </Link>
-          <Link href="/about" className="text-gray-600 hover:text-gray-900">
+          <Link href="/about" className="text-white hover:underline">
             About
           </Link>
-          <Link href="/pricing" className="text-gray-600 hover:text-gray-900">
+          <Link href="/pricing" className="text-white hover:underline">
             Pricing
           </Link>
         </nav>
       </header>
       <main>{children}</main>
-      <footer className="mt-8 border-t py-4 text-gray-500 text-sm">
+      <footer className="mt-8 border-t py-4 text-sm text-white">
         © 2026 Next.js Foundations
       </footer>
     </div>

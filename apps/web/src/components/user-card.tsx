@@ -8,12 +8,10 @@ type UserDTO = {
 
 export function UserCard({ user }: { user: UserDTO }) {
   return (
-    <div className="rounded border bg-white p-4 shadow-sm">
-      <h2 className="font-semibold">{user.name}</h2>
-      <p className="text-gray-500 text-sm">ID: {user.id}</p>
-      <p className="text-gray-500 text-sm">
-        Joined: {new Date(user.createdAt).toLocaleDateString()}
-      </p>
+    <div className="rounded border border-white bg-black p-4 text-white">
+      <h2 className="font-semibold text-white">{user.name}</h2>
+      <p className="text-sm text-white">ID: {user.id}</p>
+      <p className="text-sm text-white">Joined: {user.createdAt}</p>
     </div>
   );
 }

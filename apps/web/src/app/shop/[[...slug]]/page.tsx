@@ -1,10 +1,24 @@
-export default async function ShopPage(props: {
+import { Suspense } from "react";
+
+export default function ShopPage(props: {
   params: Promise<{ slug?: string[] }>;
 }) {
-  const params = await props.params;
+  return (
+    <Suspense fallback={<p className="p-8">Loading shop...</p>}>
+      <ShopContent params={props.params} />
+    </Suspense>
+  );
+}
+
+async function ShopContent({
+  params,
+}: {
+  params: Promise<{ slug?: string[] }>;
+}) {
+  const resolved = await params;
 
   // params.slug is undefined when no segments present
-  const categories = params.slug || [];
+  const categories = resolved.slug || [];
   const isRoot = categories.length === 0;
 
   return (

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "About Us",
@@ -11,19 +12,27 @@ async function getAboutData() {
   return { founded: 2026, team: "Distributed" };
 }
 
-export default async function AboutPage() {
+async function AboutFacts() {
   const data = await getAboutData();
 
   return (
+    <p className="text-sm text-white">
+      Founded: {data.founded} · Team: {data.team}
+    </p>
+  );
+}
+
+export default function AboutPage() {
+  return (
     <div className="max-w-2xl">
       <h1 className="mb-4 font-bold text-3xl">About Us</h1>
-      <p className="mb-4 text-gray-600">
+      <p className="mb-4 text-white">
         This page uses the marketing layout. Notice the header and footer are
         defined once in the layout and wrap this content automatically.
       </p>
-      <p className="text-gray-500 text-sm">
-        Founded: {data.founded} · Team: {data.team}
-      </p>
+      <Suspense fallback={<p className="text-sm text-white">Loading...</p>}>
+        <AboutFacts />
+      </Suspense>
     </div>
   );
 }

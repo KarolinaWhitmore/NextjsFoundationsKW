@@ -8,7 +8,7 @@ export default function SecurityDemoPage() {
   return (
     <main className="flex flex-col gap-4 p-4">
       <h1 className="font-bold text-2xl">Security Demo</h1>
-      <p className="text-gray-600">
+      <p className="text-white">
         This page demonstrates secure data fetching patterns.
       </p>
       {/* Pass only the safe DTO to the Client Component */}

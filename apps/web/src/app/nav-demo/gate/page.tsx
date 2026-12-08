@@ -1,9 +1,24 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 const headingClassName =
   "scroll-mt-4 font-bold text-2xl text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background";
 
-export default async function GatePage({
+export default function GatePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ allowed?: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={<p className="text-muted-foreground">Checking access...</p>}
+    >
+      <GateContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function GateContent({
   searchParams,
 }: {
   searchParams: Promise<{ allowed?: string }>;

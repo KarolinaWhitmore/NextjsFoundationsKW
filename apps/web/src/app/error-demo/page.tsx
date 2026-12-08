@@ -1,12 +1,31 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ParticleStage } from "@/components/particle-stage";
 
-export default async function ErrorDemoPage(props: {
+export default function ErrorDemoPage(props: {
   searchParams: Promise<{ throw?: string }>;
 }) {
-  const searchParams = await props.searchParams;
+  return (
+    <Suspense
+      fallback={
+        <ParticleStage layout="above">
+          <p className="text-fuchsia-100/80 text-lg">Loading...</p>
+        </ParticleStage>
+      }
+    >
+      <ErrorDemoContent searchParams={props.searchParams} />
+    </Suspense>
+  );
+}
 
-  if (searchParams.throw === "true") {
+async function ErrorDemoContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ throw?: string }>;
+}) {
+  const params = await searchParams;
+
+  if (params.throw === "true") {
     throw new Error("This error was triggered intentionally for testing");
   }
 

@@ -18,14 +18,14 @@ const deleteButtonClassName =
 const termsButtonClassName =
   "bg-[#CF00CF] text-white hover:bg-[#CF00CF] hover:text-white dark:bg-[#CF00CF] dark:text-white dark:hover:bg-[#CF00CF] dark:hover:text-white";
 
-async function getTermsContent(): Promise<string> {
+function getTermsContent(): string {
   return `By using this service, you agree to our terms. These terms were
-  last updated on ${new Date().toLocaleDateString()}. Server-rendered content
+  last updated on January 15, 2024. Server-rendered content
   can be passed as children to client components.`;
 }
 
-export default async function DialogDemoPage() {
-  const termsContent = await getTermsContent();
+export default function DialogDemoPage() {
+  const termsContent = getTermsContent();
 
   return (
     <main className="flex flex-col gap-8 p-8">
