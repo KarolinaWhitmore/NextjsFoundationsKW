@@ -1,5 +1,5 @@
 ---
-description: Use brand blue for primary actions and outline white for secondary actions.
+description: Use brand blue for primary actions, outline white for secondary actions, and #3172FF for blue text on black.
 alwaysApply: true
 ---
 
@@ -18,3 +18,19 @@ Primary actions use brand blue `#0D17D5`. Secondary actions use a white outline.
 
 - Primary: `variant="brand"`, or `bg-brand text-brand-foreground`.
 - Secondary: `variant="outline-white"` — white border, white text, transparent fill, `hover:bg-white/10`.
+
+# Blue text on black
+
+Blue text on a black or near-black background uses `#3172FF` (`text-[#3172FF]`).
+
+```tsx
+// Bad: text-blue-600 is too dark on a black page
+<Link className="text-sm text-blue-600 hover:underline" href={`/${post.slug}`}>
+  Read more →
+</Link>
+
+// Good: accessible blue for text on black
+<Link className="text-sm text-[#3172FF] hover:underline" href={`/${post.slug}`}>
+  Read more →
+</Link>
+```

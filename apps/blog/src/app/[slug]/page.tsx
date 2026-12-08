@@ -24,7 +24,7 @@ export default async function PostPage({ params }: Props) {
 
   return (
     <main className="flex flex-col gap-6">
-      <Link href="/" className="text-sm text-blue-600 hover:underline">
+      <Link href="/" className="text-sm text-[#3172FF] hover:underline">
         ← Back to posts
       </Link>
 

@@ -110,7 +110,7 @@ export default async function BlogHomePage({
               <p className="text-white">{post.excerpt}</p>
               <Link
                 href={`/${post.slug}`}
-                className="text-sm text-blue-600 hover:underline"
+                className="text-sm text-[#3172FF] hover:underline"
               >
                 Read more →
               </Link>
@@ -127,7 +127,7 @@ export default async function BlogHomePage({
               sort,
               page: currentPage - 1,
             })}
-            className="text-blue-600 hover:underline"
+            className="text-[#3172FF] hover:underline"
           >
             Previous
           </Link>
@@ -144,7 +144,7 @@ export default async function BlogHomePage({
               sort,
               page: currentPage + 1,
             })}
-            className="text-blue-600 hover:underline"
+            className="text-[#3172FF] hover:underline"
           >
             Next
           </Link>
