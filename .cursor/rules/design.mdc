@@ -1,0 +1,20 @@
+---
+description: Use brand blue for primary actions and outline white for secondary actions.
+alwaysApply: true
+---
+
+# Brand buttons
+
+Primary actions use brand blue `#0D17D5`. Secondary actions use a white outline. `--primary` is the neutral theme token and turns white in dark mode, so it is not the brand color.
+
+```tsx
+// Bad: default Button uses bg-primary and turns white in dark mode
+<Button type="submit">Send Message</Button>
+
+// Good: brand fill for the main action, outline white for the alternate
+<Button type="submit" variant="brand">Send Message</Button>
+<Button type="button" variant="outline-white">Cancel</Button>
+```
+
+- Primary: `variant="brand"`, or `bg-brand text-brand-foreground`.
+- Secondary: `variant="outline-white"` — white border, white text, transparent fill, `hover:bg-white/10`.
