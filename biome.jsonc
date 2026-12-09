@@ -48,16 +48,6 @@
           "quoteStyle": "single"
         }
       }
-    },
-    {
-      "includes": ["apps/web/src/app/layout.tsx"],
-      "linter": {
-        "rules": {
-          "security": {
-            "noDangerouslySetInnerHtml": "off"
-          }
-        }
-      }
     }
   ]
 }

@@ -42,6 +42,31 @@ This app instruments Core Web Vitals for both real user monitoring (field data) 
 2. Inspect DevTools Console for `LCP:`, `INP:`, and `CLS:` logs after loading, interacting, and scrolling/switching tabs.
 3. Use Chrome DevTools Lighthouse / Performance tab for lab diagnostics (e.g., confirming the LCP hero element on `/gallery`), and Vercel **Speed Insights** in production for real user data.
 
+### Third-Party Scripts Audit
+
+Google Analytics in `src/app/layout.tsx` uses `<GoogleAnalytics />` from `@next/third-parties/google` (conditionally rendered when `NEXT_PUBLIC_GA_ID` is set) instead of raw `<script>` tags and an inline `gtag` bootstrap. No page loads Polyfill.io or any mutable remote polyfill service.
+
+| Script / Component | Location | Owner | Purpose | Loading Strategy |
+| --- | --- | --- | --- | --- |
+| `<GoogleAnalytics />` (`@next/third-parties/google`) | `src/app/layout.tsx` | Marketing / Product Analytics | GA4 page views and custom events (`NEXT_PUBLIC_GA_ID`) | `afterInteractive` (managed by `@next/third-parties`) |
+| `<Analytics />` (`@vercel/analytics/next`) | `src/app/layout.tsx` | Platform / Product Analytics | Vercel Web Analytics page views and events | Managed deferred injection (`afterInteractive`) |
+| `<SpeedInsights />` (`@vercel/speed-insights/next`) | `src/app/layout.tsx` | Platform / Web Performance | Production Real User Monitoring (including field **INP**) | Managed deferred injection (`afterInteractive`) |
+| `registerWebVitals()` (`web-vitals`) | `src/instrumentation-client.ts` | Engineering (first-party) | Local & custom vital reporting (`POST /api/analytics/vitals`) | Pre-hydration first-party client hook |
+
+#### Measured Lighthouse TBT (3 Production Runs on `/`, `NEXT_PUBLIC_GA_ID="G-TEST123456"`)
+
+| Run | Analytics | Optional Widget | Run 1 / 2 / 3 TBT | Median TBT | Notes |
+| --- | --- | --- | --- | ---: | --- |
+| **Baseline** | Hand-rolled `<script async>` + inline `gtag` | None | `9 ms` / `23 ms` / `22 ms` | `22 ms` | Loads `gtag/js` (~159 kB transferred) + 1 `collect` `page_view` |
+| **Isolation** | `googletagmanager.com` blocked | None | `8 ms` / `7 ms` / `8.5 ms` | `8 ms` | Isolates ~14 ms main-thread cost of `gtag/js` on `/` |
+| **Candidate** | `<GoogleAnalytics />` (`@next/third-parties/google`) | None | `9 ms` / `25 ms` / `24 ms` | `24 ms` | Single `gtag/js` request + single `page_view` after hydration |
+
+> Lab TBT on `/` is similar between Baseline (`22 ms`) and Candidate (`24 ms`) because `/` has minimal hydration work, so `afterInteractive` runs in the same initial Lighthouse TBT window; the migration removes inline `dangerouslySetInnerHTML` scripting and delegates loading/navigation handling to Next.js's maintained component.
+
+#### Production INP Monitoring
+
+Real-user **INP** in production is monitored via **Vercel Speed Insights** (`<SpeedInsights />` in `src/app/layout.tsx`), backed by the first-party `web-vitals` reporter (`POST /api/analytics/vitals`) for custom diagnostics and Chrome CrUX once deployed on a public domain.
+
 ## Query Performance Patterns
 
 The `/posts/[slug]` route (`src/app/posts/[slug]/page.tsx`) backed by `src/lib/posts.ts` demonstrates eliminating sequential query waterfalls using `Promise.all()` and single-query relational joins over a realistic comment dataset (120 seeded comments paginated with `take: 20` and aggregate counts).
