@@ -42,6 +42,38 @@ This app instruments Core Web Vitals for both real user monitoring (field data) 
 2. Inspect DevTools Console for `LCP:`, `INP:`, and `CLS:` logs after loading, interacting, and scrolling/switching tabs.
 3. Use Chrome DevTools Lighthouse / Performance tab for lab diagnostics (e.g., confirming the LCP hero element on `/gallery`), and Vercel **Speed Insights** in production for real user data.
 
+## Query Performance Patterns
+
+The `/posts/[slug]` route (`src/app/posts/[slug]/page.tsx`) backed by `src/lib/posts.ts` demonstrates eliminating sequential query waterfalls using `Promise.all()` and single-query relational joins over a realistic comment dataset (120 seeded comments paginated with `take: 20` and aggregate counts).
+
+### Measured Server Timings (Simulated Mock Latencies)
+
+| Strategy | Route | Queries | Round-Trips | Measured Server Log | Speedup vs Sequential |
+| --- | --- | --- | --- | --- | --- |
+| **Sequential (Waterfall)** | `/posts/my-first-post?strategy=sequential` | 3 | 3 | `603ms` | `1.0x` (baseline) |
+| **Parallel (`Promise.all`)** *(default)* | `/posts/my-first-post` | 3 | 2 | `402ms` | `1.50x` faster |
+| **Joined (ORM `include` / SQL `JOIN`)** | `/posts/my-first-post?strategy=joined` | 1 | 1 | `151ms` | `3.99x` faster |
+
+> Note: Timings above reflect the exercise's simulated latencies (`200ms` per individual query, `150ms` for a combined query). On a real database, verify query plans, indexes, and returned row counts before making production performance claims.
+
+### Verifying Query Speedups
+
+```bash
+# 1. Sequential baseline (~600ms)
+curl -sS -o /dev/null -w "HTTP %{http_code} in %{time_total}s\n" \
+  "http://localhost:3000/posts/my-first-post?strategy=sequential"
+
+# 2. Default parallel Promise.all() (~400ms, >= 1.5x faster)
+curl -sS -o /dev/null -w "HTTP %{http_code} in %{time_total}s\n" \
+  "http://localhost:3000/posts/my-first-post"
+
+# 3. Single combined/joined query (~150ms, ~4x faster)
+curl -sS -o /dev/null -w "HTTP %{http_code} in %{time_total}s\n" \
+  "http://localhost:3000/posts/my-first-post?strategy=joined"
+```
+
+Inspect server logs for `[post] Loaded "<slug>" in <duration>ms (<strategy>, ...)` entries.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
