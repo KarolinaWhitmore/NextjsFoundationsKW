@@ -1,3 +1,5 @@
+import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 
@@ -45,6 +47,8 @@ export default function RootLayout({
     <html className={`${inter.variable} ${jetbrainsMono.variable}`} lang="en">
       <body className="font-sans">
         <div className="container mx-auto px-4 py-8">{children}</div>
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

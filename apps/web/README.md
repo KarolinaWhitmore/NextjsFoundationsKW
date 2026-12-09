@@ -20,6 +20,28 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Core Web Vitals
+
+This app instruments Core Web Vitals for both real user monitoring (field data) and local debugging:
+
+| Metric | Measures | Target ("Good") | Key Optimizations |
+| ------ | -------- | --------------- | ----------------- |
+| **LCP** (Largest Contentful Paint) | Loading performance | `< 2.5s` (`< 2500ms`) | `next/image` with `preload`, responsive `sizes`, CDN caching |
+| **INP** (Interaction to Next Paint) | Interactivity responsiveness | `< 200ms` | Code splitting, Server Components, minimizing client JS |
+| **CLS** (Cumulative Layout Shift) | Visual stability | `< 0.1` | Image dimensions / aspect-ratio containers, `next/font` fallback metrics |
+
+### Instrumentation Architecture
+
+- **Real User Monitoring (Field Data):** `<Analytics />` and `<SpeedInsights />` in `src/app/layout.tsx` (and `apps/blog/src/app/layout.tsx` for multi-zone `/blog/*` routes). Google ranks pages using 28-day 75th-percentile Chrome field data—not synthetic Lighthouse lab scores.
+- **Pre-Hydration Client Vitals:** `src/instrumentation-client.ts` invokes `registerWebVitals()` from `src/lib/web-vitals.ts` before React hydration begins, logging `LCP`, `INP`, and `CLS` in DevTools Console and posting measurements with `keepalive: true`.
+- **Custom Reporting Endpoint:** `POST /api/analytics/vitals` (`src/app/api/analytics/vitals/route.ts`) validates incoming vitals payloads with Zod and logs them on the server.
+
+### Verifying Improvements
+
+1. Restart the dev server after changing `src/instrumentation-client.ts` (Fast Refresh does not reload it).
+2. Inspect DevTools Console for `LCP:`, `INP:`, and `CLS:` logs after loading, interacting, and scrolling/switching tabs.
+3. Use Chrome DevTools Lighthouse / Performance tab for lab diagnostics (e.g., confirming the LCP hero element on `/gallery`), and Vercel **Speed Insights** in production for real user data.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
