@@ -92,6 +92,10 @@ Create separate Vercel projects for `apps/web` and `apps/blog`, setting the Root
 Directory in each project's Build and Deployment settings. The course connects
 the two deployments with a Next.js rewrite after both apps are running.
 
+## Documentation
+
+- [Course Glossary](./docs/glossary.md) — Reference guide for technical terms, acronyms, and concepts used throughout the *Build with Next.js* course.
+
 ## License
 
 MIT
