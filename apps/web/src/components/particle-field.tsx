@@ -6,12 +6,47 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 const BACKGROUND = 0x0f0e47;
 
+export type ParticlePalette = "default" | "cobalt" | "emerald" | "solar";
+
+const PALETTE_CONFIG: Record<
+  ParticlePalette,
+  {
+    useCustom: number;
+    colorA: [number, number, number];
+    colorB: [number, number, number];
+  }
+> = {
+  default: {
+    useCustom: 0,
+    colorA: [1, 0, 1],
+    colorB: [0, 0, 1],
+  },
+  cobalt: {
+    useCustom: 1,
+    colorA: [0.05, 0.09, 0.84], // #0D17D5 brand blue
+    colorB: [0.35, 0.62, 1.0], // electric #3172FF highlight
+  },
+  emerald: {
+    useCustom: 1,
+    colorA: [0.02, 0.65, 0.45],
+    colorB: [0.22, 0.85, 0.98],
+  },
+  solar: {
+    useCustom: 1,
+    colorA: [0.96, 0.55, 0.08],
+    colorB: [0.95, 0.25, 0.68],
+  },
+};
+
 // Periodic Perlin noise by Stefan Gustavson (MIT). The original point-cloud
 // sphere used this to push each dot along its normal.
 const VERTEX_SHADER = /* glsl */ `
 uniform float time;
+uniform float turbulenceScale;
+uniform float pulse;
 attribute float size;
 varying float vNoise;
+varying float vPulse;
 
 vec3 mod289(vec3 x) {
   return x - floor(x * (1.0 / 289.0)) * 289.0;
@@ -124,24 +159,36 @@ float turbulence(vec3 p) {
 void main() {
   float noise = -1.0 * turbulence(0.5 * normalize(position) + time);
   float lowFrequency = 5.0 * pnoise(0.05 * position, vec3(100.0));
-  float displacement = (-10.0 * noise) + lowFrequency;
+  float pulseWave = sin(position.y * 0.35 - pulse * 12.0) * pulse * 5.0;
+  float displacement = ((-10.0 * noise) + lowFrequency) * turbulenceScale + pulseWave;
   vec3 nextPosition = position + normalize(position) * displacement;
 
   vec4 mvPosition = modelViewMatrix * vec4(nextPosition, 1.0);
-  gl_PointSize = size * (480.0 / -mvPosition.z);
+  gl_PointSize = (size + pulse * 0.6) * (480.0 / -mvPosition.z);
   gl_Position = projectionMatrix * mvPosition;
   vNoise = noise;
+  vPulse = pulse;
 }
 `;
 
 const FRAGMENT_SHADER = /* glsl */ `
 uniform sampler2D pointTexture;
+uniform float useCustomPalette;
+uniform vec3 colorA;
+uniform vec3 colorB;
 varying float vNoise;
+varying float vPulse;
 
 void main() {
-  float red = (1.0 - 2.0 * vNoise) * 2.0;
-  float blue = (1.0 - vNoise) * 1.5;
-  vec3 color = vec3(red, 0.0, blue);
+  vec3 color;
+  if (useCustomPalette < 0.5) {
+    float red = (1.0 - 2.0 * vNoise) * 2.0;
+    float blue = (1.0 - vNoise) * 1.5;
+    color = vec3(red, 0.0, blue);
+  } else {
+    float mixFactor = clamp(0.45 - vNoise * 1.35, 0.0, 1.0);
+    color = mix(colorA, colorB, mixFactor) * (1.25 + vPulse * 0.6);
+  }
   gl_FragColor = vec4(color, 1.0) * texture2D(pointTexture, gl_PointCoord);
   if (gl_FragColor.a < 0.35) discard;
 }
@@ -173,11 +220,42 @@ function createCircleTexture() {
 export function ParticleField({
   contained = false,
   fit = "viewport",
+  palette = "default",
+  speedMultiplier = 1,
+  autoRotate = true,
+  pulseTrigger = 0,
 }: {
   contained?: boolean;
   fit?: "viewport" | "parent";
+  palette?: ParticlePalette;
+  speedMultiplier?: number;
+  autoRotate?: boolean;
+  pulseTrigger?: number;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const liveSettingsRef = useRef({
+    palette,
+    speedMultiplier,
+    autoRotate,
+  });
+  const pulseValueRef = useRef(0);
+  const renderOnceRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    liveSettingsRef.current = {
+      palette,
+      speedMultiplier,
+      autoRotate,
+    };
+    renderOnceRef.current?.();
+  }, [palette, speedMultiplier, autoRotate]);
+
+  useEffect(() => {
+    if (pulseTrigger > 0) {
+      pulseValueRef.current = 1;
+      renderOnceRef.current?.();
+    }
+  }, [pulseTrigger]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -224,8 +302,14 @@ export function ParticleField({
     geometry.setAttribute("size", new THREE.BufferAttribute(sizes, 1));
 
     const texture = createCircleTexture();
+    const initialPalette = PALETTE_CONFIG[liveSettingsRef.current.palette];
     const uniforms = {
       time: { value: 0 },
+      turbulenceScale: { value: 1 },
+      pulse: { value: 0 },
+      useCustomPalette: { value: initialPalette.useCustom },
+      colorA: { value: new THREE.Vector3(...initialPalette.colorA) },
+      colorB: { value: new THREE.Vector3(...initialPalette.colorB) },
       pointTexture: { value: texture },
     };
     const material = new THREE.ShaderMaterial({
@@ -246,7 +330,7 @@ export function ParticleField({
     controls.enableDamping = true;
     controls.rotateSpeed = 0.5;
     controls.dampingFactor = 0.25;
-    controls.autoRotate = true;
+    controls.autoRotate = liveSettingsRef.current.autoRotate;
     controls.autoRotateSpeed = 0.8;
 
     const reduceMotion = window.matchMedia(
@@ -254,17 +338,41 @@ export function ParticleField({
     ).matches;
     let frame = 0;
 
+    const syncUniforms = () => {
+      const {
+        palette: activePalette,
+        speedMultiplier: speed,
+        autoRotate: rotate,
+      } = liveSettingsRef.current;
+      const paletteConfig = PALETTE_CONFIG[activePalette];
+      uniforms.useCustomPalette.value = paletteConfig.useCustom;
+      uniforms.colorA.value.set(...paletteConfig.colorA);
+      uniforms.colorB.value.set(...paletteConfig.colorB);
+      uniforms.turbulenceScale.value = 1 + Math.max(0, speed - 1) * 0.22;
+      uniforms.pulse.value = pulseValueRef.current;
+      controls.autoRotate = reduceMotion ? false : rotate;
+      controls.autoRotateSpeed = 0.8 * Math.min(speed, 2.5);
+    };
+
     const renderFrame = () => {
+      syncUniforms();
       controls.update();
       renderer.render(scene, camera);
     };
+
+    renderOnceRef.current = renderFrame;
 
     if (reduceMotion) {
       controls.autoRotate = false;
       renderFrame();
     } else {
       const loop = () => {
-        uniforms.time.value += 0.0025;
+        uniforms.time.value += 0.0025 * liveSettingsRef.current.speedMultiplier;
+        if (pulseValueRef.current > 0.001) {
+          pulseValueRef.current *= 0.94;
+        } else {
+          pulseValueRef.current = 0;
+        }
         renderFrame();
         frame = window.requestAnimationFrame(loop);
       };
@@ -287,6 +395,7 @@ export function ParticleField({
     }
 
     return () => {
+      renderOnceRef.current = null;
       window.cancelAnimationFrame(frame);
       resizeObserver?.disconnect();
       window.removeEventListener("resize", onResize);

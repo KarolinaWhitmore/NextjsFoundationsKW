@@ -1,70 +1,37 @@
 'use client';
 
-import {
-  Brain,
-  Briefcase,
-  ChartColumn,
-  Check,
-  ChevronDown,
-  Code,
-  Cpu,
-  FilterX,
-  LayoutGrid,
-  type LucideIcon,
-  Megaphone,
-  Package,
-  Palette,
-  Server,
-  Sparkles,
-  Wrench,
-} from 'lucide-react';
+import { ChevronDown, Search, X } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 type FilterControlsProps = {
   categories: string[];
   currentCategory?: string;
   currentSort?: string;
+  currentQuery?: string;
 };
 
-const categoryIcons: Record<string, LucideIcon> = {
-  Technology: Cpu,
-  Design: Palette,
-  Business: Briefcase,
-  Marketing: Megaphone,
-  Development: Code,
-  Product: Package,
-  Engineering: Wrench,
-  'Data Science': ChartColumn,
-  'AI/ML': Brain,
-  DevOps: Server,
-};
-
-function FilterChip({
+function CategoryPill({
   label,
-  icon: Icon,
   selected,
   onClick,
 }: {
   label: string;
-  icon: LucideIcon;
   selected: boolean;
   onClick: () => void;
 }) {
   return (
     <button
-      type="button"
-      onClick={onClick}
       aria-pressed={selected}
-      className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1 text-sm text-white ${
-        selected ? 'border-transparent bg-blue-600' : 'border-white bg-black'
+      className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm transition ${
+        selected
+          ? 'bg-brand font-medium text-brand-foreground'
+          : 'text-white hover:bg-white/10'
       }`}
+      onClick={onClick}
+      type="button"
     >
-      <Icon className="size-4 shrink-0" aria-hidden="true" />
-      <span>{label}</span>
-      {selected ? (
-        <Check className="size-4 shrink-0" aria-hidden="true" />
-      ) : null}
+      {label}
     </button>
   );
 }
@@ -73,10 +40,16 @@ export function FilterControls({
   categories,
   currentCategory,
   currentSort,
+  currentQuery = '',
 }: FilterControlsProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const [searchValue, setSearchValue] = useState(currentQuery);
+
+  useEffect(() => {
+    setSearchValue(currentQuery);
+  }, [currentQuery]);
 
   const createQueryString = useCallback(
     (name: string, value: string) => {
@@ -97,62 +70,127 @@ export function FilterControls({
     [searchParams]
   );
 
-  const pushQuery = (name: string, value: string) => {
-    const query = createQueryString(name, value);
-    router.push(query ? `${pathname}?${query}` : pathname);
-  };
+  const pushQuery = useCallback(
+    (name: string, value: string) => {
+      const query = createQueryString(name, value);
+      router.push(query ? `${pathname}?${query}` : pathname);
+    },
+    [createQueryString, pathname, router]
+  );
 
   const clearFilters = () => {
+    setSearchValue('');
     router.push(pathname);
   };
 
   const categoryIsActive = (category: string) =>
     currentCategory?.toLowerCase() === category.toLowerCase();
 
+  const hasActiveFilters = Boolean(
+    currentCategory || currentSort || currentQuery
+  );
+
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      <div className="flex flex-wrap gap-2">
-        <FilterChip
+    <div className="flex flex-col gap-4 border-white/15 border-b pb-5">
+      <div className="flex flex-wrap items-center justify-end gap-2.5">
+        <form
+          className="relative flex-1 sm:flex-initial"
+          onSubmit={(event) => {
+            event.preventDefault();
+            pushQuery('q', searchValue.trim());
+          }}
+        >
+          <label className="sr-only" htmlFor="blog-search">
+            Search articles
+          </label>
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-white"
+          />
+          <input
+            className="w-full rounded-full border border-white/25 bg-black py-1.5 pr-8 pl-8 text-sm text-white placeholder:text-white/60 focus:border-white focus:outline-none focus:ring-2 focus:ring-[#3172FF] sm:w-64"
+            id="blog-search"
+            onChange={(event) => {
+              const nextValue = event.target.value;
+              setSearchValue(nextValue);
+              if (nextValue === '' && currentQuery) {
+                pushQuery('q', '');
+              }
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                setSearchValue('');
+                if (currentQuery) {
+                  pushQuery('q', '');
+                }
+              }
+            }}
+            placeholder="Search..."
+            type="search"
+            value={searchValue}
+          />
+          {searchValue ? (
+            <button
+              aria-label="Clear search"
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 text-white hover:opacity-80"
+              onClick={() => {
+                setSearchValue('');
+                if (currentQuery) {
+                  pushQuery('q', '');
+                }
+              }}
+              type="button"
+            >
+              <X aria-hidden="true" className="size-3.5" />
+            </button>
+          ) : null}
+        </form>
+
+        <div className="relative">
+          <select
+            aria-label="Sort posts"
+            className="appearance-none rounded-full border border-white/25 bg-black py-1.5 pr-8 pl-3.5 text-sm text-white focus:border-white focus:outline-none focus:ring-2 focus:ring-[#3172FF]"
+            onChange={(event) => pushQuery('sort', event.target.value)}
+            value={currentSort === 'title' ? 'title' : ''}
+          >
+            <option value="">Latest</option>
+            <option value="title">Title A–Z</option>
+          </select>
+          <ChevronDown
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-white"
+          />
+        </div>
+
+        {hasActiveFilters ? (
+          <button
+            className="rounded-full border border-white/25 bg-black px-3 py-1.5 text-sm text-white transition hover:bg-white/10"
+            onClick={clearFilters}
+            type="button"
+          >
+            Reset
+          </button>
+        ) : null}
+      </div>
+
+      <nav
+        aria-label="Blog categories"
+        className="flex w-full flex-wrap items-center gap-1.5 lg:justify-between"
+      >
+        <CategoryPill
           label="All"
-          icon={LayoutGrid}
-          selected={!currentCategory}
           onClick={() => pushQuery('category', '')}
+          selected={!currentCategory}
         />
         {categories.map((category) => (
-          <FilterChip
+          <CategoryPill
             key={category}
             label={category}
-            icon={categoryIcons[category] ?? Sparkles}
-            selected={categoryIsActive(category)}
             onClick={() => pushQuery('category', category)}
+            selected={categoryIsActive(category)}
           />
         ))}
-      </div>
-
-      <div className="relative">
-        <select
-          value={currentSort === 'title' ? 'title' : ''}
-          onChange={(event) => pushQuery('sort', event.target.value)}
-          className="appearance-none rounded border border-white bg-black py-1 pr-10 pl-3 text-sm text-white"
-          aria-label="Sort posts"
-        >
-          <option value="">Default order</option>
-          <option value="title">Sort by title</option>
-        </select>
-        <ChevronDown
-          className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-white"
-          aria-hidden="true"
-        />
-      </div>
-
-      <button
-        type="button"
-        onClick={clearFilters}
-        className="inline-flex items-center gap-1 text-sm text-white"
-      >
-        <FilterX className="size-4" aria-hidden="true" />
-        <span className="underline">Clear filters</span>
-      </button>
+      </nav>
     </div>
   );
 }

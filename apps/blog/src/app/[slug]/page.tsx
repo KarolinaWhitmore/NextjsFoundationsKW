@@ -19,6 +19,22 @@ type Props = {
   params: Promise<{ slug: string }>;
 };
 
+function formatPostDate(date: Date): string {
+  return date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+function authorInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  const first = parts[0]?.[0] ?? '';
+  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : '';
+  return `${first}${last}`.toUpperCase() || '?';
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const post = await getPost(slug);
@@ -71,34 +87,52 @@ export default async function PostPage({ params }: Props) {
   }
 
   return (
-    <main className="flex flex-col gap-6">
-      <Link href="/" className="text-sm text-[#3172FF] hover:underline">
-        ← Back to posts
+    <main className="mx-auto flex max-w-3xl flex-col gap-8">
+      <Link className="text-[#3172FF] text-sm hover:underline" href="/">
+        ← Back to Blog
       </Link>
 
-      <article className="flex flex-col gap-4">
-        <header className="flex flex-col gap-2">
-          <h1 className="font-bold text-4xl">{post.title}</h1>
-          <p className="text-sm text-white">
-            {post.category} · {post.readingTime} min read ·{' '}
-            {post.publishedAt.toLocaleDateString()}
-          </p>
-          <p className="text-sm text-white">By {post.author.name}</p>
+      <article className="flex flex-col gap-8">
+        <header className="flex flex-col gap-4 border-white/15 border-b pb-8">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-white">
+            <time dateTime={post.publishedAt.toISOString()}>
+              {formatPostDate(post.publishedAt)}
+            </time>
+            <span aria-hidden="true">·</span>
+            <span>{post.category}</span>
+            <span aria-hidden="true">·</span>
+            <span>{post.readingTime} min read</span>
+          </div>
+
+          <h1 className="font-extralight text-4xl text-white leading-tight tracking-tight sm:text-5xl">
+            {post.title}
+          </h1>
+
+          <div className="flex items-center gap-3 pt-1">
+            <span
+              aria-hidden="true"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-white/30 bg-black font-mono text-white text-xs"
+            >
+              {authorInitials(post.author.name)}
+            </span>
+            <div className="text-sm">
+              <p className="font-medium text-white">{post.author.name}</p>
+              <p className="text-white text-xs">{post.author.bio}</p>
+            </div>
+          </div>
         </header>
 
-        <div className="prose max-w-none">
+        <div className="space-y-5 text-base text-white leading-relaxed">
           {post.content.split('\n\n').map((paragraph) => (
-            <p key={paragraph} className="mb-4">
-              {paragraph}
-            </p>
+            <p key={paragraph}>{paragraph}</p>
           ))}
         </div>
 
-        <footer className="flex flex-wrap gap-2 border-t pt-4">
+        <footer className="flex flex-wrap gap-2 border-white/15 border-t pt-6">
           {post.tags.map((tag) => (
             <span
+              className="rounded-full border border-white/25 bg-black px-3 py-1 font-mono text-white text-xs"
               key={tag}
-              className="rounded-xl border border-white bg-black px-3 py-1 text-sm text-white"
             >
               {tag}
             </span>
